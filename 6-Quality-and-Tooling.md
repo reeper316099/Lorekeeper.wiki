@@ -3,73 +3,81 @@
 <details>
 <summary>Relevant source files</summary>
 
-- [.github/workflows/ci.yml](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/.github/workflows/ci.yml)
-- [eslint.config.js](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/eslint.config.js)
+The following files were used as context for generating this wiki page:
+
+- [.gitattributes](https://github.com/reeper316099/Lorekeeper/blob/main/.gitattributes)
+- [.github/workflows/ci.yml](https://github.com/reeper316099/Lorekeeper/blob/main/.github/workflows/ci.yml)
+- [e2e/smoke.spec.ts](https://github.com/reeper316099/Lorekeeper/blob/main/e2e/smoke.spec.ts)
 
 </details>
 
-This page provides a high-level overview of the quality assurance infrastructure, continuous integration workflows, testing strategies, fixture generators, and maintenance tooling established for Lorekeeper.
 
-Quality assurance is divided across automated testing pipelines, static analysis configurations, and repository guards designed to prevent regressions and maintain data integrity across platforms.
+
+This page provides a high-level overview of the quality assurance infrastructure, continuous integration workflows, testing strategies, fixture generators, and maintenance tooling established for Lorekeeper [.github/workflows/ci.yml:1-135](https://github.com/reeper316099/Lorekeeper/blob/main/.github/workflows/ci.yml#L1-L135).
+
+Quality assurance is divided across automated testing pipelines, static analysis configurations, cross-platform matrix jobs, and repository guards designed to prevent regressions and maintain data integrity across platforms.
 
 ## Continuous Integration & Pipeline Architecture
 
-The continuous integration pipeline is driven by GitHub Actions and defined in [.github/workflows/ci.yml1-51](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/.github/workflows/ci.yml#L1-L51). The pipeline enforces three primary workflow stages: a repository guard check, cross-platform unit/integration testing, and end-to-end testing across Linux, Windows, and macOS environments `[.github/workflows/ci.yml:7-52]`.
-
-```mermaid
-graph LR
-  subgraph sg0["Execution Steps"]
-    CheckSpreadsheets["scripts/check-no-spreadsheets.mjs .github/workflows/ci.yml:11"]
-    LintAndType["npm run lint / typecheck .github/workflows/ci.yml:26-27"]
-    GenFixtures["npm run fixtures:generate .github/workflows/ci.yml:28"]
-    RunTests["npm test .github/workflows/ci.yml:29"]
-    BuildDesktop["npm run build -w @lorekeeper/desktop .github/workflows/ci.yml:45"]
-    Playwright["npx playwright test .github/workflows/ci.yml:48,51"]
-  end
-  subgraph sg1["GitHub Actions CI .github/workflows/ci.yml"]
-    Guard["guard Job .github/workflows/ci.yml:7-11"]
-    Test["test Matrix Job .github/workflows/ci.yml:12-29"]
-    E2E["e2e Matrix Job .github/workflows/ci.yml:30-52"]
-  end
-  Guard --> CheckSpreadsheets
-  Test --> LintAndType
-  Test --> GenFixtures
-  Test --> RunTests
-  E2E --> BuildDesktop
-  E2E --> Playwright
-  Guard --> Test
-  Guard --> E2E
-```
-
-Sources: [.github/workflows/ci.yml1-51](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/.github/workflows/ci.yml#L1-L51)
-
-## Static Analysis & Linting
-
-Code style and type safety are enforced via ESLint and TypeScript compilation. The root ESLint flat configuration is specified in [eslint.config.js1-16](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/eslint.config.js#L1-L16). It integrates `@eslint/js` and `typescript-eslint` while explicitly ignoring distribution builds, node modules, and private fixtures [eslint.config.js1-6](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/eslint.config.js#L1-L6). Custom rules enforce strict unused variable handling (`@typescript-eslint/no-unused-vars`) while accommodating CommonJS modules [eslint.config.js10-14](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/eslint.config.js#L10-L14).
+The continuous integration pipeline is driven by GitHub Actions and defined in [.github/workflows/ci.yml:1-135](https://github.com/reeper316099/Lorekeeper/blob/main/.github/workflows/ci.yml#L1-L135). The pipeline enforces five primary workflow stages: a repository guard check, cross-platform web tests, Go backend tests, desktop Wails self-tests, and end-to-end Playwright tests across Linux, Windows, and macOS environments [.github/workflows/ci.yml:6-136](https://github.com/reeper316099/Lorekeeper/blob/main/.github/workflows/ci.yml#L6-L136).
 
 ```mermaid
 graph TD
-  subgraph sg0["CI Script Execution"]
-    Lint["npm run lint .github/workflows/ci.yml:26"]
-    TypeCheck["npm run typecheck .github/workflows/ci.yml:27"]
+  subgraph Pipeline["GitHub Actions CI .github/workflows/ci.yml"]
+    Guard["guard Job .github/workflows/ci.yml:7-11"]
+    Web["web Matrix Job .github/workflows/ci.yml:12-30"]
+    GoJob["go Matrix Job .github/workflows/ci.yml:31-62"]
+    GoDesktop["go-desktop Matrix Job .github/workflows/ci.yml:63-109"]
+    E2E["e2e Matrix Job .github/workflows/ci.yml:110-136"]
   end
-  subgraph sg1["Static Analysis Entity"]
-    ESLintConfig["eslint.config.js:1-16"]
-    TSLintEngine["typescript-eslint:tseslint.config"]
+  subgraph Tasks["Execution Steps"]
+    CheckSpreadsheets["scripts/check-no-spreadsheets.mjs .github/workflows/ci.yml:11"]
+    WebLint["npm run lint / typecheck .github/workflows/ci.yml:26-28"]
+    GoTests["go test -count=1 ./... .github/workflows/ci.yml:58-62"]
+    DesktopBuild["go/build-desktop.sh .github/workflows/ci.yml:89"]
+    Playwright["npx playwright test .github/workflows/ci.yml:135"]
   end
-  ESLintConfig --> Lint
-  TSLintEngine --> TypeCheck
+  Guard --> CheckSpreadsheets
+  Web --> WebLint
+  GoJob --> GoTests
+  GoDesktop --> DesktopBuild
+  E2E --> Playwright
+  Guard --> Web
+  Guard --> GoJob
+  Guard --> GoDesktop
+  Guard --> E2E
 ```
 
-Sources: [eslint.config.js1-16](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/eslint.config.js#L1-L16), [.github/workflows/ci.yml26-27](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/.github/workflows/ci.yml#L26-L27)
+Sources: [.github/workflows/ci.yml:1-135](https://github.com/reeper316099/Lorekeeper/blob/main/.github/workflows/ci.yml#L1-L135)
+
+## Binary Data Integrity & Line Endings
+
+To ensure absolute byte-for-byte fidelity when comparing test data and fixtures (such as verifying the Go storage engine writes outputs identical to the Node original), Git line-ending normalization is explicitly disabled for test data paths via [.gitattributes:1-3](https://github.com/reeper316099/Lorekeeper/blob/main/.gitattributes#L1-L3).
+
+```mermaid
+graph TD
+  subgraph GitConfig["Repository Guards & Attr"]
+    GitAttrs[".gitattributes:1-3"]
+    NoSpreadsheets["scripts/check-no-spreadsheets.mjs .github/workflows/ci.yml:11"]
+  end
+  subgraph Targets["Enforced Policies"]
+    BinaryMatch["go/internal/*/testdata/** -text .gitattributes:3"]
+    CleanGuard["Reject Spreadsheet Files in PRs"]
+  end
+  GitAttrs --> BinaryMatch
+  NoSpreadsheets --> CleanGuard
+```
+
+Sources: [.gitattributes:1-3](https://github.com/reeper316099/Lorekeeper/blob/main/.gitattributes#L1-L3), [.github/workflows/ci.yml:7-11](https://github.com/reeper316099/Lorekeeper/blob/main/.github/workflows/ci.yml#L7-L11)
 
 ---
 
 ## Sub-Topics & Child Pages
 
-- **[Unit & Integration Tests](6.1-Unit-and-Integration-Tests)**: Vitest setup, server test helpers, storage/api/import suites.
-- **[End-to-End & Accessibility Tests](6.2-End-to-End-and-Accessibility-Tests)**: Playwright config, smoke/a11y/links/screenshot specs and helpers.
-- **[Fixtures, Perf & Privacy Scripts](6.3-Fixtures-Perf-and-Privacy-Scripts)**: Synthetic CSV fixtures, generate-fixtures, perf benchmark, spreadsheet guard, gitignore policy.
+- **[Unit, Parity & Performance Tests](6.1-Unit-Parity-and-Performance-Tests)** — Go test suites across store/search/stats/importexport/anilist/shared, parity fixtures vs Node output, perf benchmarks, Vitest for web/shared. For details, see [Unit, Parity & Performance Tests](6.1-Unit-Parity-and-Performance-Tests).
+- **[End-to-End & Accessibility Tests](6.2-End-to-End-and-Accessibility-Tests)** — Playwright config and helpers, `E2E_BACKEND=go` flow, smoke/a11y/links specs, axe-core WCAG checks. For details, see [End-to-End & Accessibility Tests](6.2-End-to-End-and-Accessibility-Tests).
+- **[Fixtures, CI & Repo Guards](6.3-Fixtures-Ci-and-Repo-Guards)** — fixtures/synthetic CSVs, maintenance scripts (`generate-fixtures`, `check-no-spreadsheets`), git hooks, [.gitattributes](https://github.com/reeper316099/Lorekeeper/blob/main/.gitattributes)/[.gitignore](https://github.com/reeper316099/Lorekeeper/blob/main/.gitignore) policies, CI workflow jobs. For details, see [Fixtures, CI & Repo Guards](6.3-Fixtures-Ci-and-Repo-Guards).
+
+Sources: [.github/workflows/ci.yml:1-135](https://github.com/reeper316099/Lorekeeper/blob/main/.github/workflows/ci.yml#L1-L135), [.gitattributes:1-3](https://github.com/reeper316099/Lorekeeper/blob/main/.gitattributes#L1-L3), [e2e/smoke.spec.ts:1-82](https://github.com/reeper316099/Lorekeeper/blob/main/e2e/smoke.spec.ts#L1-L82)
 
 ---
-*This page was generated by [DeepWiki](https://deepwiki.com/reeper316099/Lorekeeper) from commit [`4da0dab4`](https://github.com/reeper316099/Lorekeeper/tree/4da0dab4) and may be slightly out of date or contain inaccuracies. The source code and `docs/` folder are authoritative.*

@@ -3,111 +3,77 @@
 <details>
 <summary>Relevant source files</summary>
 
-- [CONTRIBUTING.md](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/CONTRIBUTING.md?plain=1)
-- [README.md](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/README.md?plain=1)
-- [apps/web/src/components/CountUp.tsx](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/apps/web/src/components/CountUp.tsx)
-- [apps/web/src/components/ErrorBoundary.tsx](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/apps/web/src/components/ErrorBoundary.tsx)
-- [docs/ARCHITECTURE.md](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/docs/ARCHITECTURE.md?plain=1)
-- [docs/DATA_FORMAT.md](https://github.com/reeper316099/Lorekeeper/blob/4da0dab4/docs/DATA_FORMAT.md?plain=1)
+The following files were used as context for generating this wiki page:
+
+- [CONTRIBUTING.md](https://github.com/reeper316099/Lorekeeper/blob/main/CONTRIBUTING.md)
+- [README.md](https://github.com/reeper316099/Lorekeeper/blob/main/README.md)
+- [apps/web/package.json](https://github.com/reeper316099/Lorekeeper/blob/main/apps/web/package.json)
+- [docs/ARCHITECTURE.md](https://github.com/reeper316099/Lorekeeper/blob/main/docs/ARCHITECTURE.md)
+- [docs/DATA_FORMAT.md](https://github.com/reeper316099/Lorekeeper/blob/main/docs/DATA_FORMAT.md)
+- [docs/go-port/BASELINE.md](https://github.com/reeper316099/Lorekeeper/blob/main/docs/go-port/BASELINE.md)
+- [docs/go-port/README.md](https://github.com/reeper316099/Lorekeeper/blob/main/docs/go-port/README.md)
+- [docs/go-port/phase-7.md](https://github.com/reeper316099/Lorekeeper/blob/main/docs/go-port/phase-7.md)
+- [e2e/a11y.spec.ts](https://github.com/reeper316099/Lorekeeper/blob/main/e2e/a11y.spec.ts)
+- [package-lock.json](https://github.com/reeper316099/Lorekeeper/blob/main/package-lock.json)
+- [package.json](https://github.com/reeper316099/Lorekeeper/blob/main/package.json)
 
 </details>
 
-Lorekeeper is a private, local-first media tracker designed for books, manga, manhwa, manhua, anime, donghua, and television [README.md:1-3]. It replaces manual spreadsheets with a high-performance desktop application, persisting all entries as plain JSON files on disk while operating entirely offline without telemetry or cloud dependencies [README.md:3-6].
 
-Sources: `README.md:1-6`, `docs/ARCHITECTURE.md:1-15`
+
+Lorekeeper is a private, local-first media tracker designed for books, manga, manhwa, manhua, anime, donghua, and television [README.md:1-3](https://github.com/reeper316099/Lorekeeper/blob/main/README.md#L1-L3). It replaces manual spreadsheets with a high-performance desktop application, persisting all entries as plain JSON files on disk while operating entirely offline without telemetry or cloud dependencies [README.md:3-6](https://github.com/reeper316099/Lorekeeper/blob/main/README.md#L3-L6). 
+
+The backend and desktop shell are built using Go and Wails, successfully replacing the legacy Node.js and Electron stack while maintaining full on-disk format parity [docs/go-port/README.md:1-5](https://github.com/reeper316099/Lorekeeper/blob/main/docs/go-port/README.md#L1-L5).
+
+Sources: [README.md:1-6](https://github.com/reeper316099/Lorekeeper/blob/main/README.md#L1-L6), [docs/go-port/README.md:1-5](https://github.com/reeper316099/Lorekeeper/blob/main/docs/go-port/README.md#L1-L5)
 
 ## High-Level Architecture & Monorepo Layout
 
-The codebase is structured as a monorepo containing shared packages, a Fastify API server, a React web interface, and an Electron desktop host [docs/ARCHITECTURE.md:9-14, CONTRIBUTING.md:5-13]. At runtime, the Electron main process initializes an ephemeral local Fastify server instance protected by a bearer token [docs/ARCHITECTURE.md:4-5, apps/desktop/src/main.ts]. The server coordinates state via an in-memory `Store` entity that writes atomically to the local file system, while the React renderer interacts exclusively with the local API via HTTP requests (`/api/v1`) [docs/ARCHITECTURE.md:4-6, 11-13].
+The codebase is structured as a monorepo containing Go backend packages, a React web interface, shared domain schemas, end-to-end tests, and documentation [docs/ARCHITECTURE.md:9-17, CONTRIBUTING.md:3-15]. At runtime, the Wails desktop host initializes an ephemeral local HTTP API server protected by a per-launch bearer token [docs/ARCHITECTURE.md:4-5](https://github.com/reeper316099/Lorekeeper/blob/main/docs/ARCHITECTURE.md#L4-L5). The server coordinates state via an in-memory `Store` entity ([go/internal/store](https://github.com/reeper316099/Lorekeeper/blob/main/go/internal/store)) that writes atomically to the local file system, while the React renderer ([apps/web](https://github.com/reeper316099/Lorekeeper/blob/main/apps/web)) interacts exclusively with the local API via HTTP requests (`/api/v1`) [docs/ARCHITECTURE.md:4-6](https://github.com/reeper316099/Lorekeeper/blob/main/docs/ARCHITECTURE.md#L4-L6), [docs/ARCHITECTURE.md:11-13](https://github.com/reeper316099/Lorekeeper/blob/main/docs/ARCHITECTURE.md#L11-L13).
 
-Diagram: System Runtime Architecture (`architecture.ts` / `main.ts` / `app.ts`)
+Diagram: System Runtime Architecture (`main.go` / `router.go` / `store.go` / `App.tsx`)
 
 ```mermaid
-graph TD
-  node_desktop["Electron Host<br/>[main.ts]"]
-  node_api["Fastify API Server<br/>[app.ts]"]
-  node_store["In-Memory Store<br/>[store.ts]"]
-  node_atomic["Atomic File IO<br/>[atomic.ts]"]
-  node_web["React Web UI<br/>[App.tsx]"]
-  node_anilist["AniList Service<br/>[service.ts]"]
-  node_desktop -->|"spawns with bearer token"| node_api
-  node_api -->|"maintains runtime state"| node_store
-  node_store -->|"writes atomically"| node_atomic
-  node_desktop -->|"hosts renderer"| node_web
+flowchart TD
+  node_desktop["Wails Desktop Host<br/>[main.go]"] -->|"starts with bearer token"| node_api["Go API Server<br/>[router.go]"]
+  node_api -->|"maintains runtime state"| node_store["In-Memory Store<br/>[store.go]"]
+  node_store -->|"writes atomically"| node_atomic["Atomic File IO<br/>[atomic.go]"]
+  node_desktop -->|"hosts system webview"| node_web["React Web UI<br/>[App.tsx]"]
   node_web -->|"queries /api/v1"| node_api
-  node_api -->|"reads/writes metadata"| node_anilist
+  node_api -->|"reads/writes metadata"| node_anilist["AniList Service<br/>[service.go]"]
 ```
-
-Sources: `docs/ARCHITECTURE.md:1-15`, `CONTRIBUTING.md:5-13`
+Sources: [docs/ARCHITECTURE.md:4-16](https://github.com/reeper316099/Lorekeeper/blob/main/docs/ARCHITECTURE.md#L4-L16), [CONTRIBUTING.md:3-15](https://github.com/reeper316099/Lorekeeper/blob/main/CONTRIBUTING.md#L3-L15)
 
 ## Sub-Systems & Child Pages Overview
 
 The system is partitioned into several functional subsystems, detailed across the following child pages:
 
 ### Getting Started & Development Workflow
+For setting up the development environment, running scripts (`npm run dev`, `npm run verify`), understanding workspace layout, Go toolchain requirements, style configurations, and contributing rules (such as spreadsheet isolation and privacy guards), see [Getting Started & Development Workflow](1.1-Getting-Started-and-Development-Workflow) [package.json:13-32, CONTRIBUTING.md:20-45].
 
-For setting up the development environment, running scripts (`npm run dev`, `npm run verify`), understanding workspace layout, style configurations (TypeScript, ESLint, Prettier), and contributing rules (such as spreadsheet isolation and privacy guards), see [Getting Started & Development Workflow](1.1-Getting-Started-and-Development-Workflow) [README.md:44-61, CONTRIBUTING.md:17-43].
-
-Sources: `README.md:44-61`, `CONTRIBUTING.md:17-43`
+Sources: [package.json:13-32](https://github.com/reeper316099/Lorekeeper/blob/main/package.json#L13-L32), [CONTRIBUTING.md:20-45](https://github.com/reeper316099/Lorekeeper/blob/main/CONTRIBUTING.md#L20-L45)
 
 ### Data Directory & On-Disk Format
+For the layout of `LOREKEEPER_DATA_DIR`, schema definitions in `meta.json`, configuration files, library JSON splits, append-only activity logs (`activity/YYYY-MM.jsonl`), cover caching paths, backup management, and import staging mechanisms, see [Data Directory & On-Disk Format](1.2-Data-Directory-and-On-Disk-Format) [docs/DATA_FORMAT.md:1-22](https://github.com/reeper316099/Lorekeeper/blob/main/docs/DATA_FORMAT.md#L1-L22).
 
-For the layout of `LOREKEEPER_DATA_DIR`, schema definitions in `meta.json`, configuration files, library JSON splits, append-only activity logs (`activity/YYYY-MM.jsonl`), cover caching paths, backup management, and import staging mechanisms, see [Data Directory & On-Disk Format](1.2-Data-Directory-and-On-Disk-Format) [docs/DATA_FORMAT.md:3-22].
+Sources: [docs/DATA_FORMAT.md:1-22](https://github.com/reeper316099/Lorekeeper/blob/main/docs/DATA_FORMAT.md#L1-L22)
 
-Sources: `docs/DATA_FORMAT.md:3-22`
-
-Diagram: Data Storage and Recovery Flow (`store.ts` / `backups.ts` / `atomic.ts`)
+Diagram: Data Storage and Recovery Flow (`store.go` / `backups.go` / `atomic.go`)
 
 ```mermaid
-graph TD
-  node_store_write["Store Operation<br/>[store.ts]"]
-  node_atomic_write["Atomic Write Engine<br/>[atomic.ts]"]
-  node_disk_json["JSON Files on Disk"]
-  node_backup_engine["Backup Manager<br/>[backups.ts]"]
-  node_zip_folder["backups/"]
-  node_watcher["File Watcher"]
-  node_store_write -->|"serializes state"| node_atomic_write
-  node_atomic_write -->|"creates tmp & renames"| node_disk_json
-  node_store_write -->|"triggers snapshot"| node_backup_engine
-  node_backup_engine -->|"zips state"| node_zip_folder
-  node_disk_json -->|"detects hand-edit"| node_watcher
+flowchart TD
+  node_store_write["Store Operation<br/>[store.go]"] -->|"serializes state"| node_atomic_write["Atomic Write Engine<br/>[atomic.go]"]
+  node_atomic_write -->|"creates tmp & renames"| node_disk_json[(JSON Files on Disk)]
+  node_store_write -->|"triggers snapshot"| node_backup_engine["Backup Manager<br/>[backups.go]"]
+  node_backup_engine -->|"zips state"| node_zip_folder[(backups/)]
+  node_disk_json -.->|"detects hand-edit"| node_watcher["File Watcher"]
   node_watcher -->|"reloads safely"| node_store_write
 ```
+Sources: [docs/DATA_FORMAT.md:3-38](https://github.com/reeper316099/Lorekeeper/blob/main/docs/DATA_FORMAT.md#L3-L38), [docs/go-port/README.md:23](https://github.com/reeper316099/Lorekeeper/blob/main/docs/go-port/README.md#L23)
 
-Sources: `docs/DATA_FORMAT.md:3-38`, `docs/ARCHITECTURE.md:11-12`
+### Go Port History & Parity
+For details on why and how the legacy Node/Electron backend was ported to Go and Wails, phase documentation, cutover plans, baseline performance and binary size comparisons, and compatibility test strategies, see [Go Port History & Parity](1.3-Go-Port-History-and-Parity) [docs/go-port/README.md:1-16](https://github.com/reeper316099/Lorekeeper/blob/main/docs/go-port/README.md#L1-L16).
 
-## Wiki Index
-
-- [Getting Started & Development Workflow](1.1-Getting-Started-and-Development-Workflow)
-- [Data Directory & On-Disk Format](1.2-Data-Directory-and-On-Disk-Format)
-- [Server Package](2-Server-Package)
-  - [HTTP API Layer](2.1-Http-Api-Layer)
-  - [Storage Engine](2.2-Storage-Engine)
-    - [Atomic Writes & Concurrency](2.2.1-Atomic-Writes-and-Concurrency)
-    - [Backups, Migrations & Corruption Recovery](2.2.2-Backups-Migrations-and-Corruption-Recovery)
-  - [Search & Statistics](2.3-Search-and-Statistics)
-  - [Import / Export Pipeline](2.4-Import-Export-Pipeline)
-  - [AniList Integration](2.5-Anilist-Integration)
-    - [AniList GraphQL Client & Cache](2.5.1-Anilist-Graphql-Client-and-Cache)
-    - [Matching, Review Queue & Jobs](2.5.2-Matching-Review-Queue-and-Jobs)
-- [Shared Package](3-Shared-Package)
-  - [Domain Schemas & Constants](3.1-Domain-Schemas-and-Constants)
-  - [Parsing Library](3.2-Parsing-Library)
-- [Web UI](4-Web-Ui)
-  - [Data Access & Client State](4.1-Data-Access-and-Client-State)
-  - [Library Views](4.2-Library-Views)
-  - [Entry Detail Drawer](4.3-Entry-Detail-Drawer)
-  - [Dashboard, Managers & AniList Screens](4.4-Dashboard-Managers-and-Anilist-Screens)
-  - [Settings & Theming](4.5-Settings-and-Theming)
-- [Desktop App](5-Desktop-App)
-  - [Main Process & IPC Bridge](5.1-Main-Process-and-Ipc-Bridge)
-  - [Build, Packaging & Distribution](5.2-Build-Packaging-and-Distribution)
-- [Quality & Tooling](6-Quality-and-Tooling)
-  - [Unit & Integration Tests](6.1-Unit-and-Integration-Tests)
-  - [End-to-End & Accessibility Tests](6.2-End-to-End-and-Accessibility-Tests)
-  - [Fixtures, Perf & Privacy Scripts](6.3-Fixtures-Perf-and-Privacy-Scripts)
-- [Glossary](7-Glossary)
-
+Sources: [docs/go-port/README.md:1-16](https://github.com/reeper316099/Lorekeeper/blob/main/docs/go-port/README.md#L1-L16)
 
 ---
-*This page was generated by [DeepWiki](https://deepwiki.com/reeper316099/Lorekeeper) from commit [`4da0dab4`](https://github.com/reeper316099/Lorekeeper/tree/4da0dab4) and may be slightly out of date or contain inaccuracies. The source code and `docs/` folder are authoritative.*
